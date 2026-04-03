@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Env Risk Alert</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Arabic:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════════════
+   CSS RESET & VARIABLES
+   ═══════════════════════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0B0E1A;--surface:#131729;--surface2:#1A1F36;--surface3:#222845;
+  --border:#2A3055;--border2:#353D66;
+  --text:#E8EAF0;--text2:#9BA3BF;--text3:#6B7394;
+  --accent:#6C63FF;--accent2:#8B83FF;--accent-glow:rgba(108,99,255,.15);
+  --green:#00E676;--green-bg:rgba(0,230,118,.12);--green-border:rgba(0,230,118,.35);
+  --yellow:#FFD600;--yellow-bg:rgba(255,214,0,.12);--yellow-border:rgba(255,214,0,.35);
+  --orange:#FF9100;--orange-bg:rgba(255,145,0,.12);--orange-border:rgba(255,145,0,.35);
+  --red:#FF1744;--red-bg:rgba(255,23,68,.12);--red-border:rgba(255,23,68,.35);
+  --blue:#2979FF;--blue-bg:rgba(41,121,255,.12);
+  --radius:14px;--radius-sm:10px;--radius-xs:7px;
+  --shadow:0 4px 24px rgba(0,0,0,.35);
+  --font:'Inter','Noto Sans Arabic',sans-serif;
+  --transition:all .25s cubic-bezier(.4,0,.2,1);
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  font-family:var(--font);background:var(--bg);color:var(--text);
+  min-height:100vh;overflow-x:hidden;line-height:1.5;
+}
+body.ar{direction:rtl;font-family:'Noto Sans Arabic','Inter',sans-serif}
+a{color:var(--accent);text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;outline:none}
+input,select{font-family:inherit;outline:none}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ANIMATIONS
+   ═══════════════════════════════════════════════════════════════════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+@keyframes glow{0%,100%{box-shadow:0 0 15px rgba(255,23,68,.2)}50%{box-shadow:0 0 30px rgba(255,23,68,.4)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+
+/* ═══════════════════════════════════════════════════════════════════
+   LAYOUT
+   ═══════════════════════════════════════════════════════════════════ */
+#app{max-width:520px;margin:0 auto;padding:0 16px 40px}
+header{
+  position:sticky;top:0;z-index:100;
+  background:rgba(11,14,26,.85);backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--border);
+  padding:14px 0;margin-bottom:16px;
+}
+.header-row{display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),#9C6CFF);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;color:#fff;font-weight:800;
+}
+.logo-text{font-size:17px;font-weight:700;letter-spacing:-.3px}
+.header-actions{display:flex;gap:6px}
+.icon-btn{
+  width:38px;height:38px;border-radius:var(--radius-xs);
+  background:var(--surface2);color:var(--text2);
+  display:flex;align-items:center;justify-content:center;
+  transition:var(--transition);font-size:18px;
+}
+.icon-btn:hover{background:var(--surface3);color:var(--text)}
+.icon-btn.active{background:var(--accent-glow);color:var(--accent)}
+
+/* ═══════════════════════════════════════════════════════════════════
+   LOADING
+   ═══════════════════════════════════════════════════════════════════ */
+.loader{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:80px 20px;gap:20px;
+}
+.spinner{
+  width:44px;height:44px;border:3px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;
+  animation:spin .8s linear infinite;
+}
+.loader-text{color:var(--text2);font-size:14px;animation:pulse 1.5s ease infinite}
+
+/* ═══════════════════════════════════════════════════════════════════
+   CARDS
+   ═══════════════════════════════════════════════════════════════════ */
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px;margin-bottom:12px;
+  animation:fadeUp .45s ease both;
+}
+.card:nth-child(2){animation-delay:.05s}
+.card:nth-child(3){animation-delay:.1s}
+.card:nth-child(4){animation-delay:.15s}
+.card:nth-child(5){animation-delay:.2s}
+
+/* Location */
+.loc-card{display:flex;align-items:center;gap:12px}
+.loc-icon{
+  width:42px;height:42px;border-radius:12px;
+  background:var(--blue-bg);color:var(--blue);
+  display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;
+}
+.loc-info{flex:1;min-width:0}
+.loc-city{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loc-coords{font-size:12px;color:var(--text3);margin-top:2px}
+.loc-actions{display:flex;gap:4px}
+.loc-btn{
+  width:34px;height:34px;border-radius:8px;
+  background:var(--surface2);color:var(--text2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;transition:var(--transition);
+}
+.loc-btn:hover{background:var(--accent-glow);color:var(--accent)}
+
+/* ═══════════════════════════════════════════════════════════════════
+   OVERALL RISK HERO
+   ═══════════════════════════════════════════════════════════════════ */
+.risk-hero{
+  text-align:center;padding:32px 20px;border-radius:var(--radius);
+  position:relative;overflow:hidden;
+}
+.risk-hero::before{
+  content:'';position:absolute;inset:0;
+  border-radius:var(--radius);opacity:.5;
+}
+.risk-hero.low{background:var(--green-bg);border:1.5px solid var(--green-border)}
+.risk-hero.low::before{background:radial-gradient(circle at 30% 20%,rgba(0,230,118,.15),transparent 60%)}
+.risk-hero.medium{background:var(--yellow-bg);border:1.5px solid var(--yellow-border)}
+.risk-hero.medium::before{background:radial-gradient(circle at 30% 20%,rgba(255,214,0,.15),transparent 60%)}
+.risk-hero.high{background:var(--red-bg);border:1.5px solid var(--red-border);animation:glow 2s ease infinite}
+.risk-hero.high::before{background:radial-gradient(circle at 30% 20%,rgba(255,23,68,.2),transparent 60%)}
+.risk-hero.none{background:rgba(107,115,148,.08);border:1.5px solid var(--border)}
+.risk-hero-icon{font-size:44px;margin-bottom:8px;position:relative;z-index:1}
+.risk-hero-level{
+  font-size:30px;font-weight:800;letter-spacing:.5px;
+  position:relative;z-index:1;text-transform:uppercase;
+}
+.risk-hero.low .risk-hero-level{color:var(--green)}
+.risk-hero.medium .risk-hero-level{color:var(--yellow)}
+.risk-hero.high .risk-hero-level{color:var(--red)}
+.risk-hero.none .risk-hero-level{color:var(--text3)}
+.risk-hero-label{font-size:13px;color:var(--text3);margin-top:4px;position:relative;z-index:1}
+
+/* ═══════════════════════════════════════════════════════════════════
+   WARNING BANNER
+   ═══════════════════════════════════════════════════════════════════ */
+.warning{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:14px 16px;border-radius:var(--radius-sm);
+  margin-bottom:8px;animation:slideIn .35s ease both;
+}
+.warning:nth-child(2){animation-delay:.08s}
+.warning:nth-child(3){animation-delay:.16s}
+.warning.high{background:var(--red-bg);border:1px solid var(--red-border)}
+.warning.medium{background:var(--orange-bg);border:1px solid var(--orange-border)}
+.warning-icon{font-size:20px;flex-shrink:0;margin-top:1px}
+.warning.high .warning-icon{color:var(--red)}
+.warning.medium .warning-icon{color:var(--orange)}
+.warning-text{font-size:13px;font-weight:600;line-height:1.4}
+.warning.high .warning-text{color:var(--red)}
+.warning.medium .warning-text{color:var(--orange)}
+
+/* ═══════════════════════════════════════════════════════════════════
+   SECTION HEADING
+   ═══════════════════════════════════════════════════════════════════ */
+.section-title{
+  font-size:14px;font-weight:700;color:var(--text2);
+  text-transform:uppercase;letter-spacing:.8px;
+  margin:20px 0 10px;display:flex;align-items:center;gap:8px;
+}
+.section-title::after{
+  content:'';flex:1;height:1px;background:var(--border);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   RISK GRID
+   ═══════════════════════════════════════════════════════════════════ */
+.risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.risk-tile{
+  padding:16px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);position:relative;overflow:hidden;
+  transition:var(--transition);
+}
+.risk-tile:hover{transform:translateY(-2px);border-color:var(--border2)}
+.risk-tile.high{background:var(--red-bg);border-color:var(--red-border)}
+.risk-tile.medium{background:var(--orange-bg);border-color:var(--orange-border)}
+.risk-tile.low{background:var(--green-bg);border-color:var(--green-border)}
+.risk-tile-icon{font-size:22px;margin-bottom:8px}
+.risk-tile-name{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:4px}
+.risk-tile-badge{
+  display:inline-block;padding:2px 8px;border-radius:5px;
+  font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;
+}
+.risk-tile.high .risk-tile-badge{background:rgba(255,23,68,.2);color:var(--red)}
+.risk-tile.medium .risk-tile-badge{background:rgba(255,145,0,.2);color:var(--orange)}
+.risk-tile.low .risk-tile-badge{background:rgba(0,230,118,.2);color:var(--green)}
+
+/* ═══════════════════════════════════════════════════════════════════
+   FORECAST TIMELINE
+   ═══════════════════════════════════════════════════════════════════ */
+.timeline{position:relative;padding-left:20px}
+.timeline::before{
+  content:'';position:absolute;left:5px;top:0;bottom:0;
+  width:2px;background:var(--border);
+}
+.tl-item{
+  position:relative;padding:12px 14px 12px 20px;
+  margin-bottom:10px;border-radius:var(--radius-sm);
+  animation:slideIn .35s ease both;
+}
+.tl-item::before{
+  content:'';position:absolute;left:-20px;top:16px;
+  width:10px;height:10px;border-radius:50%;border:2px solid var(--bg);
+}
+.tl-item.high{background:var(--red-bg);border:1px solid var(--red-border)}
+.tl-item.high::before{background:var(--red)}
+.tl-item.medium{background:var(--orange-bg);border:1px solid var(--orange-border)}
+.tl-item.medium::before{background:var(--orange)}
+.tl-item.low{background:var(--green-bg);border:1px solid var(--green-border)}
+.tl-item.low::before{background:var(--green)}
+.tl-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.tl-type{font-size:13px;font-weight:700}
+.tl-time{
+  font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;
+}
+.tl-item.high .tl-time{background:rgba(255,23,68,.2);color:var(--red)}
+.tl-item.medium .tl-time{background:rgba(255,145,0,.2);color:var(--orange)}
+.tl-item.low .tl-time{background:rgba(0,230,118,.2);color:var(--green)}
+.tl-msg{font-size:12px;color:var(--text2);line-height:1.4}
+
+/* ═══════════════════════════════════════════════════════════════════
+   WEATHER DETAILS
+   ═══════════════════════════════════════════════════════════════════ */
+.weather-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wm{
+  background:var(--surface2);border-radius:var(--radius-sm);
+  padding:14px 8px;text-align:center;
+}
+.wm-icon{font-size:20px;margin-bottom:6px;color:var(--text2)}
+.wm-val{font-size:16px;font-weight:700;margin-bottom:2px}
+.wm-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+
+/* ═══════════════════════════════════════════════════════════════════
+   SETTINGS PANEL (overlay)
+   ═══════════════════════════════════════════════════════════════════ */
+.overlay{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(0,0,0,.6);backdrop-filter:blur(6px);
+  display:none;align-items:flex-end;justify-content:center;
+  animation:fadeIn .2s ease;
+}
+.overlay.open{display:flex}
+.panel{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px 20px 0 0;width:100%;max-width:520px;
+  max-height:85vh;overflow-y:auto;padding:24px 20px 40px;
+  animation:scaleIn .3s ease;
+}
+.panel-handle{
+  width:40px;height:4px;border-radius:2px;
+  background:var(--border2);margin:0 auto 20px;
+}
+.panel-title{font-size:18px;font-weight:700;margin-bottom:20px}
+.setting-group{margin-bottom:20px}
+.setting-label{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:8px}
+.lang-switch{
+  display:flex;background:var(--surface2);border-radius:10px;
+  padding:3px;border:1px solid var(--border);
+}
+.lang-btn{
+  flex:1;padding:9px;border-radius:8px;
+  font-size:13px;font-weight:600;color:var(--text2);
+  background:transparent;transition:var(--transition);text-align:center;
+}
+.lang-btn.active{background:var(--accent);color:#fff}
+.toggle-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 0;border-bottom:1px solid var(--border);
+}
+.toggle-row label{font-size:14px;font-weight:500}
+.toggle{
+  width:46px;height:26px;border-radius:13px;
+  background:var(--surface3);position:relative;cursor:pointer;
+  transition:var(--transition);
+}
+.toggle.on{background:var(--accent)}
+.toggle::after{
+  content:'';position:absolute;top:3px;left:3px;
+  width:20px;height:20px;border-radius:50%;
+  background:#fff;transition:var(--transition);
+}
+.toggle.on::after{left:23px}
+.input-row{display:flex;gap:8px}
+.input-row input{
+  flex:1;background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;padding:10px 14px;color:var(--text);
+  font-size:14px;transition:var(--transition);
+}
+.input-row input:focus{border-color:var(--accent)}
+.btn{
+  padding:10px 18px;border-radius:10px;font-size:13px;
+  font-weight:600;transition:var(--transition);
+}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent2)}
+.btn-ghost{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface3);color:var(--text)}
+.btn-full{width:100%;text-align:center}
+
+/* ═══════════════════════════════════════════════════════════════════
+   DISCLAIMER OVERLAY
+   ═══════════════════════════════════════════════════════════════════ */
+.disclaimer-body{
+  font-size:14px;line-height:1.7;color:var(--text2);margin-bottom:24px;
+}
+.disclaimer-body p{margin-bottom:14px}
+.disclaimer-icon{font-size:40px;text-align:center;margin-bottom:16px}
+
+/* ═══════════════════════════════════════════════════════════════════
+   FOOTER
+   ═══════════════════════════════════════════════════════════════════ */
+.footer{
+  text-align:center;padding:20px;font-size:11px;color:var(--text3);
+}
+.footer a{color:var(--text2);cursor:pointer}
+.footer a:hover{color:var(--accent)}
+
+/* ═══════════════════════════════════════════════════════════════════
+   TOAST
+   ═══════════════════════════════════════════════════════════════════ */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:var(--surface2);border:1px solid var(--border);
+  padding:12px 20px;border-radius:var(--radius-sm);
+  font-size:13px;font-weight:500;z-index:300;
+  box-shadow:var(--shadow);animation:fadeUp .3s ease;
+  max-width:90%;text-align:center;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════════════════════════════ */
+@media(max-width:380px){
+  .risk-grid{grid-template-columns:1fr}
+  .weather-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     HTML STRUCTURE
+     ═══════════════════════════════════════════════════════════════════ -->
+<div id="app">
+  <header>
+    <div class="header-row" style="max-width:520px;margin:0 auto;padding:0 4px">
+      <div class="logo">
+        <div class="logo-icon">⚡</div>
+        <div class="logo-text" id="logoText">Env Risk Alert</div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="refreshBtn" title="Refresh" onclick="app.refresh()">🔄</button>
+        <button class="icon-btn" id="settingsBtn" title="Settings" onclick="app.openSettings()">⚙️</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="mainContent">
+    <!-- Injected by JS -->
+  </main>
+
+  <div class="footer">
+    <a onclick="app.openDisclaimer()">⚠️ Legal Disclaimer</a> ·
+    <span id="footerUpdated"></span>
+  </div>
+</div>
+
+<!-- Settings Panel -->
+<div class="overlay" id="settingsOverlay" onclick="app.closeOverlay(event,'settingsOverlay')">
+  <div class="panel" onclick="event.stopPropagation()">
+    <div class="panel-handle"></div>
+    <div class="panel-title" id="settingsTitle">Settings</div>
+
+    <div class="setting-group">
+      <div class="setting-label" id="langLabel">Language</div>
+      <div class="lang-switch">
+        <button class="lang-btn active" id="langEn" onclick="app.setLang('en')">English</button>
+        <button class="lang-btn" id="langAr" onclick="app.setLang('ar')">العربية</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label" id="notifLabel">Notifications</div>
+      <div class="toggle-row">
+        <label id="notifToggleLabel">Enable Notifications</label>
+        <div class="toggle on" id="notifToggle" onclick="app.toggleNotif()"></div>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label" id="apiKeyLabel">API Key</div>
+      <div class="input-row">
+        <input type="text" id="apiKeyInput" placeholder="OpenWeather API Key">
+        <button class="btn btn-primary" onclick="app.saveApiKey()">Save</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label" id="locLabel">Location</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <button class="btn btn-primary btn-full" onclick="app.useGps()">📍 Use GPS</button>
+      </div>
+      <div class="input-row">
+        <input type="text" id="cityInput" placeholder="Enter city name">
+        <button class="btn btn-ghost" onclick="app.searchCity()">🔍</button>
+      </div>
+    </div>
+
+    <button class="btn btn-ghost btn-full" onclick="app.openDisclaimer()" style="margin-top:8px">
+      ⚠️ <span id="disclBtnText">View Disclaimer</span>
+    </button>
+  </div>
+</div>
+
+<!-- Disclaimer Panel -->
+<div class="overlay" id="disclaimerOverlay" onclick="app.closeOverlay(event,'disclaimerOverlay')">
+  <div class="panel" onclick="event.stopPropagation()">
+    <div class="panel-handle"></div>
+    <div class="panel-title" id="disclaimerTitle">Legal Disclaimer</div>
+    <div class="disclaimer-icon">⚖️</div>
+    <div class="disclaimer-body">
+      <p>This application provides general informational alerts based on publicly available data and automated analysis.</p>
+      <p>It does not replace official government warnings or emergency systems.</p>
+      <p>Data accuracy and timing may vary depending on location and external sources.</p>
+      <p>Users should always follow local authorities and official safety instructions.</p>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="app.closeDisclaimer()">Close</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     JAVASCRIPT — COMPLETE APPLICATION
+     ═══════════════════════════════════════════════════════════════════ -->
+<script>
+(function(){
+'use strict';
+
+// ═══════════════════════════════════════════════════════════════════
+//  CONFIGURATION
+// ═══════════════════════════════════════════════════════════════════
+
+const CONFIG = {
+  // Replace with your real key: https://openweathermap.org/api
+  API_KEY: 'DEMO_KEY_123',
+  BASE_URL: 'https://api.openweathermap.org/data/2.5',
+
+  // Risk thresholds
+  HEAT_LOW: 25,  HEAT_MED: 35,  HEAT_HIGH: 40,
+  COLD_LOW: 15,  COLD_MED: 9,   COLD_HIGH: 5,
+  STORM_MED: 40, STORM_HIGH: 60,
+  FLOOD_MED: 20, FLOOD_HIGH: 50,
+  AQI_MED: 100,  AQI_HIGH: 150,
+};
+
+// ═══════════════════════════════════════════════════════════════════
+//  LOCALISATIONS
+// ═══════════════════════════════════════════════════════════════════
+
+const L = {
+  en: {
+    appTitle:'Env Risk Alert', dashboard:'Dashboard', settings:'Settings',
+    disclaimer:'Disclaimer', currentLocation:'Current Location',
+    overallRisk:'Overall Risk Level', currentRisks:'Current Risks',
+    upcomingRisks:'Upcoming Risks', weatherDetails:'Weather Details',
+    low:'Low', medium:'Medium', high:'High', noRisk:'No Risk',
+    active:'Active', upcoming:'Upcoming',
+    heatRisk:'Heat Risk', coldRisk:'Cold Risk', stormRisk:'Storm Risk',
+    floodRisk:'Flood Risk', visibilityRisk:'Visibility Risk', airQualityRisk:'Air Quality Risk',
+    temperature:'Temperature', humidity:'Humidity', windSpeed:'Wind',
+    precipitation:'Rain', aqi:'Air Quality', conditions:'Conditions',
+    language:'Language', english:'English', arabic:'العربية',
+    notifications:'Notifications', enableNotifications:'Enable Notifications',
+    apiKey:'API Key', changeApiKey:'Change API Key',
+    viewDisclaimer:'View Disclaimer', refresh:'Refresh',
+    loading:'Loading weather data…', locationDenied:'Location permission denied',
+    enterCity:'Enter city name', search:'Search', cancel:'Cancel', save:'Save', close:'Close',
+    legalTitle:'Legal Disclaimer', noRisks:'No significant risks — conditions are normal',
+    useGps:'Use GPS Location', manualEntry:'Enter City Manually',
+    heatWarningHigh:'High heat risk — avoid outdoor exposure',
+    heatWarningMedium:'Warm conditions — stay hydrated',
+    coldWarningHigh:'Extreme cold — risk of hypothermia',
+    coldWarningMedium:'Cold weather — dress warmly',
+    stormWarningHigh:'Severe storm expected — stay indoors',
+    stormWarningMedium:'Strong winds — secure loose objects',
+    floodWarningHigh:'Heavy rain — possible flooding',
+    floodWarningMedium:'Moderate rain — watch for waterlogging',
+    visibilityWarningHigh:'Severe low visibility — avoid travel',
+    visibilityWarningMedium:'Low visibility — drive carefully',
+    aqiWarningHigh:'Very poor air quality — stay indoors',
+    aqiWarningMedium:'Moderate air quality — limit outdoor activity',
+    lastUpdated:'Last updated',
+  },
+  ar: {
+    appTitle:'تنبيه المخاطر البيئية', dashboard:'لوحة المتابعة', settings:'الإعدادات',
+    disclaimer:'إخلاء المسؤولية', currentLocation:'الموقع الحالي',
+    overallRisk:'مستوى الخطر العام', currentRisks:'المخاطر الحالية',
+    upcomingRisks:'المخاطر القادمة', weatherDetails:'تفاصيل الطقس',
+    low:'منخفض', medium:'متوسط', high:'عالي', noRisk:'لا يوجد خطر',
+    active:'نشط', upcoming:'قادم',
+    heatRisk:'خطر الحرارة', coldRisk:'خطر البرودة', stormRisk:'خطر العواصف',
+    floodRisk:'خطر الفيضانات', visibilityRisk:'خطر الرؤية', airQualityRisk:'خطر جودة الهواء',
+    temperature:'درجة الحرارة', humidity:'الرطوبة', windSpeed:'سرعة الرياح',
+    precipitation:'الأمطار', aqi:'جودة الهواء', conditions:'الحالة',
+    language:'اللغة', english:'English', arabic:'العربية',
+    notifications:'الإشعارات', enableNotifications:'تفعيل الإشعارات',
+    apiKey:'مفتاح API', changeApiKey:'تغيير مفتاح API',
+    viewDisclaimer:'عرض إخلاء المسؤولية', refresh:'تحديث',
+    loading:'جارٍ تحميل بيانات الطقس…', locationDenied:'تم رفض إذن الموقع',
+    enterCity:'أدخل اسم المدينة', search:'بحث', cancel:'إلغاء', save:'حفظ', close:'إغلاق',
+    legalTitle:'إخلاء المسؤولية القانونية', noRisks:'لا توجد مخاطر كبيرة — الظروف طبيعية',
+    useGps:'استخدم الموقع الحالي', manualEntry:'أدخل المدينة يدوياً',
+    heatWarningHigh:'خطر حرارة عالي — تجنب التعرض للخارج',
+    heatWarningMedium:'طقس دافئ — حافظ على رطوبتك',
+    coldWarningHigh:'برودة شديدة — خطر انخفاض حرارة الجسم',
+    coldWarningMedium:'طقس بارد — ارتدِ ملابس دافئة',
+    stormWarningHigh:'عاصفة متوقعة — ابقَ في الداخل',
+    stormWarningMedium:'رياح قوية — ثبّت الأشياء المفكّكة',
+    floodWarningHigh:'أمطار غزيرة — احتمال فيضانات',
+    floodWarningMedium:'أمطار معتدلة — احذر تجمع المياه',
+    visibilityWarningHigh:'رؤية منخفضة جداً — تجنب السفر',
+    visibilityWarningMedium:'رؤية منخفضة — انتبه أثناء القيادة',
+    aqiWarningHigh:'جودة هواء سيئة جداً — ابقَ في الداخل',
+    aqiWarningMedium:'جودة هواء متوسطة — قلّل النشاط الخارجي',
+    lastUpdated:'آخر تحديث',
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════
+//  RISK ENGINE
+// ═══════════════════════════════════════════════════════════════════
+
+const RiskEngine = {
+  assessCurrent(w, lang) {
+    return [
+      this._heat(w.temperature, lang),
+      this._cold(w.temperature, lang),
+      this._storm(w.windSpeed, w.description, lang),
+      this._flood(w.precipitation, lang),
+      this._visibility(w.description, lang),
+      this._airQuality(w.aqi, lang),
+    ];
+  },
+
+  assessForecast(w, lang) {
+    const now = Date.now();
+    const cutoff = now + 24 * 3600000;
+    const results = [];
+
+    for (const f of w.forecast) {
+      const t = f.dateTime;
+      if (t > cutoff || t <= now) continue;
+      for (const r of [
+        this._heat(f.temperature, lang),
+        this._cold(f.temperature, lang),
+        this._storm(f.windSpeed, f.description, lang),
+        this._flood(f.precipitation, lang),
+        this._visibility(f.description, lang),
+      ]) {
+        if (r.level === 'high' || r.level === 'medium') {
+          results.push({ ...r, startTime: t, isActive: false });
+        }
+      }
+    }
+
+    // Deduplicate — keep soonest per type
+    const seen = {};
+    for (const r of results) {
+      if (!seen[r.type] || r.startTime < seen[r.type].startTime) {
+        seen[r.type] = r;
+      }
+    }
+    return Object.values(seen).sort((a, b) => a.startTime - b.startTime);
+  },
+
+  _heat(t, lang) {
+    const m = L[lang];
+    if (t >= CONFIG.HEAT_HIGH) return { type:'heat', level:'high', message:m.heatWarningHigh };
+    if (t >= CONFIG.HEAT_MED)  return { type:'heat', level:'medium', message:m.heatWarningMedium };
+    if (t >= CONFIG.HEAT_LOW)  return { type:'heat', level:'low', message:'' };
+    return { type:'heat', level:'none', message:'' };
+  },
+
+  _cold(t, lang) {
+    const m = L[lang];
+    if (t < CONFIG.COLD_HIGH) return { type:'cold', level:'high', message:m.coldWarningHigh };
+    if (t < CONFIG.COLD_MED)  return { type:'cold', level:'medium', message:m.coldWarningMedium };
+    if (t < CONFIG.COLD_LOW)  return { type:'cold', level:'low', message:'' };
+    return { type:'cold', level:'none', message:'' };
+  },
+
+  _storm(wind, desc, lang) {
+    const m = L[lang];
+    const thunder = desc.toLowerCase().includes('thunder');
+    if (wind >= CONFIG.STORM_HIGH || thunder) return { type:'storm', level:'high', message:m.stormWarningHigh };
+    if (wind >= CONFIG.STORM_MED) return { type:'storm', level:'medium', message:m.stormWarningMedium };
+    return { type:'storm', level:'none', message:'' };
+  },
+
+  _flood(rain, lang) {
+    const m = L[lang];
+    if (rain >= CONFIG.FLOOD_HIGH) return { type:'flood', level:'high', message:m.floodWarningHigh };
+    if (rain >= CONFIG.FLOOD_MED) return { type:'flood', level:'medium', message:m.floodWarningMedium };
+    if (rain > 0) return { type:'flood', level:'low', message:'' };
+    return { type:'flood', level:'none', message:'' };
+  },
+
+  _visibility(desc, lang) {
+    const m = L[lang];
+    const d = desc.toLowerCase();
+    if (d.includes('sandstorm') || d.includes('dust storm')) return { type:'visibility', level:'high', message:m.visibilityWarningHigh };
+    if (d.includes('fog') || d.includes('mist') || d.includes('haze') || d.includes('dust')) return { type:'visibility', level:'medium', message:m.visibilityWarningMedium };
+    return { type:'visibility', level:'none', message:'' };
+  },
+
+  _airQuality(aqi, lang) {
+    const m = L[lang];
+    if (aqi >= CONFIG.AQI_HIGH) return { type:'airQuality', level:'high', message:m.aqiWarningHigh };
+    if (aqi >= CONFIG.AQI_MED) return { type:'airQuality', level:'medium', message:m.aqiWarningMedium };
+    return { type:'airQuality', level:'none', message:'' };
+  },
+};
+
+// ═══════════════════════════════════════════════════════════════════
+//  DUMMY WEATHER DATA
+// ═══════════════════════════════════════════════════════════════════
+
+function getDummyWeather() {
+  const now = Date.now();
+  return {
+    temperature: 37, feelsLike: 40, windSpeed: 45,
+    humidity: 65, precipitation: 5, aqi: 115,
+    description: 'partly cloudy', iconCode: '02d',
+    cityName: 'Demo City', timestamp: now,
+    forecast: [
+      { dateTime: now + 1*3600000,  temperature: 38, windSpeed: 42, precipitation: 2,  description: 'clear sky',    iconCode: '01d' },
+      { dateTime: now + 3*3600000,  temperature: 39, windSpeed: 48, precipitation: 0,  description: 'clear sky',    iconCode: '01d' },
+      { dateTime: now + 6*3600000,  temperature: 40, windSpeed: 55, precipitation: 0,  description: 'clear sky',    iconCode: '01d' },
+      { dateTime: now + 9*3600000,  temperature: 36, windSpeed: 62, precipitation: 25, description: 'thunderstorm', iconCode: '11d' },
+      { dateTime: now + 12*3600000, temperature: 32, windSpeed: 50, precipitation: 55, description: 'heavy rain',   iconCode: '10d' },
+      { dateTime: now + 15*3600000, temperature: 30, windSpeed: 35, precipitation: 30, description: 'moderate rain',iconCode: '10d' },
+      { dateTime: now + 18*3600000, temperature: 28, windSpeed: 25, precipitation: 10, description: 'light rain',   iconCode: '10d' },
+      { dateTime: now + 21*3600000, temperature: 26, windSpeed: 18, precipitation: 0,  description: 'fog',          iconCode: '50n' },
+      { dateTime: now + 24*3600000, temperature: 25, windSpeed: 15, precipitation: 0,  description: 'fog',          iconCode: '50n' },
+    ]
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  STORAGE HELPERS
+// ═══════════════════════════════════════════════════════════════════
+
+const Store = {
+  get(k, def) { try { const v = localStorage.getItem('envrisk_'+k); return v !== null ? JSON.parse(v) : def; } catch { return def; } },
+  set(k, v) { try { localStorage.setItem('envrisk_'+k, JSON.stringify(v)); } catch {} },
+};
+
+// ═══════════════════════════════════════════════════════════════════
+//  MAIN APPLICATION
+// ═══════════════════════════════════════════════════════════════════
+
+const app = {
+  // ── State ──────────────────────────────────────────────────────
+  weather: null,
+  currentRisks: [],
+  forecastRisks: [],
+  loading: false,
+  lat: Store.get('lat', 25.2048),
+  lon: Store.get('lon', 55.2708),
+  cityName: Store.get('city', 'Dubai'),
+  apiKey: Store.get('apiKey', ''),
+  lang: Store.get('lang', 'en'),
+  notifEnabled: Store.get('notif', true),
+
+  get t() { return L[this.lang] || L.en; },
+
+  get overallRisk() {
+    if (this.currentRisks.some(r => r.level === 'high')) return 'high';
+    if (this.currentRisks.some(r => r.level === 'medium')) return 'medium';
+    if (this.currentRisks.some(r => r.level === 'low')) return 'low';
+    return 'none';
+  },
+
+  get activeRisks() { return this.currentRisks.filter(r => r.level !== 'none'); },
+
+  // ── Initialise ─────────────────────────────────────────────────
+  async init() {
+    this.applyLang();
+    await this.fetchWeather();
+  },
+
+  // ── Fetch weather ──────────────────────────────────────────────
+  async fetchWeather() {
+    this.loading = true;
+    this.render();
+
+    const key = this.apiKey || CONFIG.API_KEY;
+
+    if (key === 'DEMO_KEY_123') {
+      // Use dummy data
+      this.weather = getDummyWeather();
+      this.currentRisks = RiskEngine.assessCurrent(this.weather, this.lang);
+      this.forecastRisks = RiskEngine.assessForecast(this.weather, this.lang);
+      this.loading = false;
+      this.render();
+      this.sendNotifications();
+      return;
+    }
+
+    try {
+      const [currentRes, forecastRes] = await Promise.all([
+        fetch(`${CONFIG.BASE_URL}/weather?lat=${this.lat}&lon=${this.lon}&units=metric&appid=${key}`),
+        fetch(`${CONFIG.BASE_URL}/forecast?lat=${this.lat}&lon=${this.lon}&units=metric&appid=${key}`),
+      ]);
+
+      if (!currentRes.ok || !forecastRes.ok) throw new Error('API error');
+
+      const current = await currentRes.json();
+      const forecast = await forecastRes.json();
+
+      this.weather = {
+        temperature: current.main.temp,
+        feelsLike: current.main.feels_like,
+        windSpeed: current.wind.speed * 3.6,
+        humidity: current.main.humidity,
+        precipitation: (current.rain && current.rain['1h']) || 0,
+        aqi: 50,
+        description: current.weather[0].description,
+        iconCode: current.weather[0].icon,
+        cityName: current.name || this.cityName,
+        timestamp: Date.now(),
+        forecast: (forecast.list || []).map(f => ({
+          dateTime: f.dt * 1000,
+          temperature: f.main.temp,
+          windSpeed: f.wind.speed * 3.6,
+          precipitation: (f.rain && f.rain['3h']) || 0,
+          description: f.weather[0].description,
+          iconCode: f.weather[0].icon,
+        })),
+      };
+
+      if (this.weather.cityName) this.cityName = this.weather.cityName;
+
+      this.currentRisks = RiskEngine.assessCurrent(this.weather, this.lang);
+      this.forecastRisks = RiskEngine.assessForecast(this.weather, this.lang);
+    } catch (e) {
+      // Fallback to dummy
+      console.warn('API failed, using dummy data:', e);
+      this.weather = getDummyWeather();
+      this.currentRisks = RiskEngine.assessCurrent(this.weather, this.lang);
+      this.forecastRisks = RiskEngine.assessForecast(this.weather, this.lang);
+    }
+
+    this.loading = false;
+    this.render();
+    this.sendNotifications();
+  },
+
+  // ── Refresh ────────────────────────────────────────────────────
+  refresh() {
+    this.fetchWeather();
+    this.toast(this.t.refresh + ' ✓');
+  },
+
+  // ── GPS ────────────────────────────────────────────────────────
+  async useGps() {
+    if (!navigator.geolocation) {
+      this.toast('Geolocation not supported');
+      return;
+    }
+    try {
+      const pos = await new Promise((res, rej) =>
+        navigator.geolocation.getCurrentPosition(res, rej, {
+          enableHighAccuracy: false, timeout: 15000
+        })
+      );
+      this.lat = pos.coords.latitude;
+      this.lon = pos.coords.longitude;
+      Store.set('lat', this.lat);
+      Store.set('lon', this.lon);
+      this.cityName = 'Loading…';
+      this.closeSettings();
+      await this.fetchWeather();
+      Store.set('city', this.cityName);
+      this.toast('📍 Location updated');
+    } catch {
+      this.toast(this.t.locationDenied);
+    }
+  },
+
+  // ── City search ────────────────────────────────────────────────
+  async searchCity() {
+    const input = document.getElementById('cityInput');
+    const city = (input.value || '').trim();
+    if (!city) return;
+    this.cityName = city;
+    Store.set('city', city);
+    this.closeSettings();
+    await this.fetchWeather();
+    this.toast('🔍 ' + city);
+  },
+
+  // ── API key ────────────────────────────────────────────────────
+  saveApiKey() {
+    const input = document.getElementById('apiKeyInput');
+    this.apiKey = (input.value || '').trim();
+    Store.set('apiKey', this.apiKey);
+    this.fetchWeather();
+    this.toast('🔑 API key saved');
+  },
+
+  // ── Language ───────────────────────────────────────────────────
+  setLang(code) {
+    this.lang = code;
+    Store.set('lang', code);
+    this.applyLang();
+    // Re-assess risks with new language
+    if (this.weather) {
+      this.currentRisks = RiskEngine.assessCurrent(this.weather, this.lang);
+      this.forecastRisks = RiskEngine.assessForecast(this.weather, this.lang);
+    }
+    this.render();
+  },
+
+  applyLang() {
+    const isAr = this.lang === 'ar';
+    document.documentElement.lang = this.lang;
+    document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+    document.body.classList.toggle('ar', isAr);
+
+    // Update static text
+    document.getElementById('logoText').textContent = this.t.appTitle;
+    document.getElementById('settingsTitle').textContent = this.t.settings;
+    document.getElementById('langLabel').textContent = this.t.language;
+    document.getElementById('langEn').textContent = this.t.english;
+    document.getElementById('langAr').textContent = this.t.arabic;
+    document.getElementById('notifLabel').textContent = this.t.notifications;
+    document.getElementById('notifToggleLabel').textContent = this.t.enableNotifications;
+    document.getElementById('apiKeyLabel').textContent = this.t.apiKey;
+    document.getElementById('locLabel').textContent = this.t.currentLocation;
+    document.getElementById('disclBtnText').textContent = this.t.viewDisclaimer;
+    document.getElementById('disclaimerTitle').textContent = this.t.legalTitle;
+
+    // Language buttons
+    document.getElementById('langEn').classList.toggle('active', !isAr);
+    document.getElementById('langAr').classList.toggle('active', isAr);
+  },
+
+  // ── Notifications ──────────────────────────────────────────────
+  toggleNotif() {
+    this.notifEnabled = !this.notifEnabled;
+    Store.set('notif', this.notifEnabled);
+    document.getElementById('notifToggle').classList.toggle('on', this.notifEnabled);
+    if (this.notifEnabled && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+  },
+
+  sendNotifications() {
+    if (!this.notifEnabled) return;
+    if (Notification.permission !== 'granted') {
+      Notification.requestPermission();
+      return;
+    }
+    const sent = new Set();
+    for (const r of this.activeRisks) {
+      if (r.level === 'high' && !sent.has(r.type)) {
+        sent.add(r.type);
+        const icons = { heat:'🔥', cold:'❄️', storm:'⛈️', flood:'🌊', visibility:'🌫️', airQuality:'💨' };
+        new Notification(`${icons[r.type] || '⚠️'} ${this.typeLabel(r.type)} — HIGH`, {
+          body: r.message, icon: '⚡', tag: r.type,
+        });
+      }
+    }
+    for (const r of this.forecastRisks) {
+      if (r.level === 'high' && !sent.has(r.type + '_f')) {
+        sent.add(r.type + '_f');
+        new Notification(`⏰ Upcoming: ${this.typeLabel(r.type)}`, {
+          body: r.message, icon: '⚡', tag: r.type + '_f',
+        });
+      }
+    }
+  },
+
+  // ── UI helpers ─────────────────────────────────────────────────
+  typeLabel(type) {
+    return this.t[type + 'Risk'] || type;
+  },
+
+  typeIcon(type) {
+    return { heat:'🔥', cold:'❄️', storm:'⛈️', flood:'🌊', visibility:'🌫️', airQuality:'💨' }[type] || '⚠️';
+  },
+
+  levelColor(level) {
+    return { high:'var(--red)', medium:'var(--orange)', low:'var(--green)', none:'var(--text3)' }[level];
+  },
+
+  formatTime(ts) {
+    const d = new Date(ts);
+    return d.toLocaleTimeString(this.lang === 'ar' ? 'ar-SA' : 'en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  },
+
+  // ── Overlays ───────────────────────────────────────────────────
+  openSettings() { document.getElementById('settingsOverlay').classList.add('open'); },
+  closeSettings() { document.getElementById('settingsOverlay').classList.remove('open'); },
+  openDisclaimer() { document.getElementById('disclaimerOverlay').classList.add('open'); },
+  closeDisclaimer() { document.getElementById('disclaimerOverlay').classList.remove('open'); },
+  closeOverlay(e, id) {
+    if (e.target === document.getElementById(id)) {
+      document.getElementById(id).classList.remove('open');
+    }
+  },
+
+  // ── Toast ──────────────────────────────────────────────────────
+  toast(msg) {
+    const existing = document.querySelector('.toast');
+    if (existing) existing.remove();
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2500);
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  //  RENDER
+  // ═══════════════════════════════════════════════════════════════
+
+  render() {
+    const main = document.getElementById('mainContent');
+    const m = this.t;
+
+    if (this.loading) {
+      main.innerHTML = `
+        <div class="loader">
+          <div class="spinner"></div>
+          <div class="loader-text">${m.loading}</div>
+        </div>`;
+      return;
+    }
+
+    const w = this.weather;
+    if (!w) { main.innerHTML = '<p style="text-align:center;padding:40px;color:var(--text3)">No data</p>'; return; }
+
+    const highRisks = this.activeRisks.filter(r => r.level === 'high');
+    const otherRisks = this.activeRisks.filter(r => r.level !== 'high');
+    const overall = this.overallRisk;
+    const overallLabel = m[overall === 'none' ? 'noRisk' : overall] || overall;
+    const overallIcons = { high:'🔴', medium:'🟡', low:'🟢', none:'✅' };
+
+    let html = '';
+
+    // ── Location card ────────────────────────────────────────────
+    html += `
+      <div class="card loc-card">
+        <div class="loc-icon">📍</div>
+        <div class="loc-info">
+          <div class="loc-city">${this.cityName}</div>
+          <div class="loc-coords">${this.lat.toFixed(2)}, ${this.lon.toFixed(2)}</div>
+        </div>
+        <div class="loc-actions">
+          <button class="loc-btn" onclick="app.useGps()" title="${m.useGps}">📡</button>
+          <button class="loc-btn" onclick="app.openSettings()" title="${m.manualEntry}">🔍</button>
+        </div>
+      </div>`;
+
+    // ── Overall risk hero ────────────────────────────────────────
+    html += `
+      <div class="card risk-hero ${overall}">
+        <div class="risk-hero-icon">${overallIcons[overall]}</div>
+        <div class="risk-hero-level">${overallLabel}</div>
+        <div class="risk-hero-label">${m.overallRisk}</div>
+      </div>`;
+
+    // ── High-risk warning banners ────────────────────────────────
+    if (highRisks.length > 0) {
+      for (const r of highRisks) {
+        html += `
+          <div class="warning high">
+            <div class="warning-icon">⚠️</div>
+            <div class="warning-text">${r.message}</div>
+          </div>`;
+      }
+    }
+
+    // ── Active risks grid ────────────────────────────────────────
+    if (this.activeRisks.length > 0) {
+      html += `<div class="section-title">${m.currentRisks}</div>`;
+      html += '<div class="risk-grid">';
+      for (const r of this.activeRisks) {
+        html += `
+          <div class="risk-tile ${r.level}">
+            <div class="risk-tile-icon">${this.typeIcon(r.type)}</div>
+            <div class="risk-tile-name">${this.typeLabel(r.type)}</div>
+            <div class="risk-tile-badge">${m[r.level] || r.level}</div>
+          </div>`;
+      }
+      html += '</div>';
+    }
+
+    // ── Forecast timeline ────────────────────────────────────────
+    if (this.forecastRisks.length > 0) {
+      html += `<div class="section-title">${m.upcomingRisks}</div>`;
+      html += '<div class="timeline">';
+      for (const r of this.forecastRisks) {
+        const timeStr = r.startTime ? this.formatTime(r.startTime) : '';
+        html += `
+          <div class="tl-item ${r.level}">
+            <div class="tl-top">
+              <div class="tl-type">${this.typeIcon(r.type)} ${this.typeLabel(r.type)}</div>
+              ${timeStr ? `<div class="tl-time">${timeStr}</div>` : ''}
+            </div>
+            <div class="tl-msg">${r.message}</div>
+          </div>`;
+      }
+      html += '</div>';
+    }
+
+    // ── No risks message ─────────────────────────────────────────
+    if (this.activeRisks.length === 0 && this.forecastRisks.length === 0) {
+      html += `
+        <div class="card" style="text-align:center;padding:30px">
+          <div style="font-size:40px;margin-bottom:10px">✅</div>
+          <div style="color:var(--text2);font-size:14px">${m.noRisks}</div>
+        </div>`;
+    }
+
+    // ── Weather details ──────────────────────────────────────────
+    html += `<div class="section-title">${m.weatherDetails}</div>`;
+    html += '<div class="weather-grid">';
+    const metrics = [
+      { icon:'🌡️', val:`${Math.round(w.temperature)}°C`, label:m.temperature },
+      { icon:'💧', val:`${Math.round(w.humidity)}%`, label:m.humidity },
+      { icon:'💨', val:`${Math.round(w.windSpeed)} km/h`, label:m.windSpeed },
+      { icon:'🌧️', val:`${w.precipitation} mm`, label:m.precipitation },
+      { icon:'😷', val:`${w.aqi}`, label:m.aqi },
+      { icon:'☁️', val:w.description, label:m.conditions },
+    ];
+    for (const me of metrics) {
+      html += `
+        <div class="wm">
+          <div class="wm-icon">${me.icon}</div>
+          <div class="wm-val">${me.val}</div>
+          <div class="wm-label">${me.label}</div>
+        </div>`;
+    }
+    html += '</div>';
+
+    // ── Last updated ─────────────────────────────────────────────
+    if (w.timestamp) {
+      const updated = new Date(w.timestamp).toLocaleTimeString(
+        this.lang === 'ar' ? 'ar-SA' : 'en-US',
+        { hour: 'numeric', minute: '2-digit', hour12: true }
+      );
+      html += `<div style="text-align:center;padding:12px 0 0;font-size:11px;color:var(--text3)">${m.lastUpdated}: ${updated}</div>`;
+    }
+
+    main.innerHTML = html;
+
+    // Update footer
+    document.getElementById('footerUpdated').textContent =
+      w.timestamp ? `${m.lastUpdated}: ${new Date(w.timestamp).toLocaleTimeString()}` : '';
+  },
+};
+
+// ═══════════════════════════════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════════════════════════════
+
+window.app = app;
+app.init();
+
+})();
+</script>
+</body>
+</html>
